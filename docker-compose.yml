@@ -1,0 +1,114 @@
+# Local development stack. Every published port is bound to 127.0.0.1
+# only, so the database, API and frontend are reachable from this
+# machine and not from the LAN/internet. Do not widen the bindings
+# (or reuse the default database password below) on a shared or
+# public host: the default password is a local-only convenience.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rre
+      # Local-only default; see header + DATABASE_URL note.
+      POSTGRES_PASSWORD: rre
+      POSTGRES_DB: rre
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rre -d rre"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    ports:
+      - "127.0.0.1:5432:5432"
+  backend:
+    build: ./backend
+    # Named so experiment deps images can layer on it (it already
+    # carries the pinned scikit-learn/numpy/pandas; see
+    # RRE_EXPERIMENT_BASE_IMAGE below).
+    image: rre-backend:latest
+    restart: unless-stopped
+    environment:
+      # Hardcoded to the compose db service on purpose: a
+      # DATABASE_URL in .env is ignored under Compose. If you
+      # change the password, change POSTGRES_PASSWORD (db
+      # service) and this URL together. Default password is
+      # local-only; never expose this stack publicly with it.
+      DATABASE_URL: postgresql+psycopg2://rre:rre@db:5432/rre
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      KAGGLE_USERNAME: ${KAGGLE_USERNAME:-}
+      KAGGLE_KEY: ${KAGGLE_KEY:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+      RRE_API_KEY: ${RRE_API_KEY:-}
+      RUN_TIMEOUT_SECONDS: ${RUN_TIMEOUT_SECONDS:-300}
+      RRE_USE_DOCKER: ${RRE_USE_DOCKER:-0}
+      RRE_DOCKER_BUILD_TIMEOUT_SECONDS: ${RRE_DOCKER_BUILD_TIMEOUT_SECONDS:-900}
+      # Experiment deps layer on the backend image when it exists
+      # on the daemon (no pip downloads); set empty in .env to
+      # build deps from python:3.12-slim instead.
+      RRE_EXPERIMENT_BASE_IMAGE: ${RRE_EXPERIMENT_BASE_IMAGE-rre-backend:latest}
+      RRE_ALLOW_NETWORK: ${RRE_ALLOW_NETWORK:-0}
+      RRE_MAX_DATASET_MB: ${RRE_MAX_DATASET_MB:-200}
+      RRE_MEMORY_LIMIT_MB: ${RRE_MEMORY_LIMIT_MB:-2048}
+      RRE_MAX_UPLOAD_MB: ${RRE_MAX_UPLOAD_MB:-25}
+      RRE_MAX_REPO_MB: ${RRE_MAX_REPO_MB:-500}
+      RRE_CPU_SECONDS_LIMIT: ${RRE_CPU_SECONDS_LIMIT:-600}
+      RRE_MAX_PARALLEL_SEEDS: ${RRE_MAX_PARALLEL_SEEDS:-3}
+      RRE_QUEUE_WORKERS: ${RRE_QUEUE_WORKERS:-2}
+      RRE_QUEUE_MAX_DEPTH: ${RRE_QUEUE_MAX_DEPTH:-100}
+      REDIS_URL: ${REDIS_URL:-}
+      RRE_DB_CONNECT_RETRIES: ${RRE_DB_CONNECT_RETRIES:-10}
+      RRE_DB_CONNECT_RETRY_SECONDS: ${RRE_DB_CONNECT_RETRY_SECONDS:-1.0}
+      RRE_OCR_LANGUAGE: ${RRE_OCR_LANGUAGE:-eng}
+      # Run workspaces live on the named volume below so they
+      # survive container recreation (relative ./workspaces also
+      # lands there: the backend WORKDIR is /app).
+      RRE_WORKSPACE: ${RRE_WORKSPACE:-/app/workspaces}
+      # Off by default: only enable to run author code from local
+      # filesystem paths you trust (see .env.example).
+      RRE_ALLOW_LOCAL_REPOS: ${RRE_ALLOW_LOCAL_REPOS:-0}
+      # Browser origin of the compose frontend (localhost:5173).
+      RRE_CORS_ORIGINS: ${RRE_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - rre-workspaces:/app/workspaces
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      # Browser-side API address: the page runs in your browser, so
+      # this must be the host-published backend port, not the
+      # compose service name. Set here explicitly; a VITE_API_BASE
+      # in the root .env is not read by either service.
+      VITE_API_BASE: http://localhost:8000
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5173/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  pgdata:
+  rre-workspaces:

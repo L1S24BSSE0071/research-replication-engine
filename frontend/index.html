@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Research Replication Engine — extract quantitative claims from computational papers, re-run experiments, and issue graded replication verdicts." />
+    <meta name="theme-color" content="#0f1a2e" />
+    <title>Research Replication Engine</title>
+    <script>
+      // Set the theme before first paint so there is no light/dark flash:
+      // the stored choice wins, otherwise follow the OS colour scheme.
+      // Keep the storage key in sync with ThemeToggle in src/App.jsx.
+      (function () {
+        var theme = null;
+        // Storage and media get separate try blocks: blocked storage
+        // (private mode, disabled cookies) must not also suppress the
+        // OS colour-scheme check, and vice versa.
+        try {
+          var stored = window.localStorage.getItem('rre-theme');
+          if (stored === 'dark' || stored === 'light') theme = stored;
+        } catch (e) {
+          // Storage unavailable — fall through to the OS scheme.
+        }
+        if (!theme) {
+          try {
+            theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark' : 'light';
+          } catch (e) {
+            theme = 'light';
+          }
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        // Paint the page backdrop in the theme colour until CSS loads,
+        // and match the browser chrome to the topbar. ThemeToggle in
+        // src/App.jsx keeps both in sync on toggle / cross-tab change.
+        document.documentElement.style.background = theme === 'dark' ? '#0a101d' : '#f4f1ea';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a1322' : '#0f1a2e');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+# OPTIONAL: enable Docker execution inside the backend container.
+#
+# Copy this file to docker-compose.override.yml (Compose picks it up
+# automatically) and rebuild:
+#   docker compose up --build
+#
+# SECURITY WARNING: mounting /var/run/docker.sock gives the backend
+# container effectively root-level control over the host Docker daemon
+# (it can start privileged containers, mount host paths, etc.). Only do
+# this on your own machine, never on a shared/production host, and
+# delete docker-compose.override.yml when you don't need Docker runs.
+# Without this file the engine still works: runs fall back to the
+# sandboxed subprocess executor.
+services:
+  backend:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
