@@ -9,7 +9,7 @@
 
 **Submit a computational research paper. Get an evidence-backed verdict on whether its claimed result actually holds.**
 
-An individual portfolio project by **Zohaib Akmal** — designed, built and maintained solo as a full-stack + ML engineering showcase (FastAPI, React, Docker, LLM integration, statistical verdicts).
+Built with FastAPI, React, Docker and optional LLM integration.
 
 AI tools have made it almost free to generate a convincing-looking paper in an afternoon — complete with tables and accuracy numbers that may never have been measured. Checking those claims by hand takes days per paper, so almost nobody checks. The Research Replication Engine automates the check: it extracts a paper's quantitative claims, hunts for the author's code and data, reimplements the experiment when code is missing (logging every assumption), re-runs it across multiple seeds in a pinned environment, and issues a graded verdict.
 
@@ -17,27 +17,13 @@ AI tools have made it almost free to generate a convincing-looking paper in an a
 
 ## Screenshots
 
-<!-- TODO(owner): capture these exact screenshots from your running
-     instance (full browser width, no mockups, no API keys/settings
-     card visible), save under docs/screenshots/, then uncomment the
-     image block below and delete the placeholder sentence:
-     1. dashboard.png — dashboard: hero, capability pills, verdict
-        donut, paper cards with verdicts/one-liners
-     2. paper.png     — NSL-KDD paper page: cumulative Mixed verdict,
-        per-claim table, confirmed claim list
-     3. run.png       — a completed run page: stage timeline,
-        claimed vs reproduced mean ± std + CI, per-seed results
-     4. dark-mode.png — dashboard in dark mode (same view as 1)
-     Optional 5. submit.png — Submit page showing the four tabs
-     (Paste text / arXiv ID / Upload PDF / Paper URL). -->
-<!--
 ![Dashboard](docs/screenshots/dashboard.png)
-![Paper page with cumulative verdict](docs/screenshots/paper.png)
-![Run timeline](docs/screenshots/run.png)
-![Dark mode](docs/screenshots/dark-mode.png)
--->
-_Screenshots from a live instance are on the way — run it locally below
-to see the dashboard, cumulative verdicts and run timeline._
+
+![Paper page with cumulative Mixed verdict](docs/screenshots/paper.png)
+
+![Run timeline, claimed vs reproduced, per-seed results](docs/screenshots/run.png)
+
+![Submit a paper — paste text, arXiv ID, PDF upload or paper URL](docs/screenshots/submit.png)
 
 ## Verdicts
 
@@ -124,10 +110,9 @@ flowchart LR
 7. **Evidence report** — Markdown/JSON report with per-seed results, assumptions, artifacts, logs and the pinned environment.
 8. **Benchmark harness** — `benchmark/run_benchmark.py` evaluates extraction accuracy, graded-verdict rate, verdict agreement and time-to-verdict on offline fixtures.
 
-## Results so far
+## Validation
 
-Honest, small-n numbers from actually running the engine — not a
-benchmark claim:
+Small-sample checks from running the engine end to end:
 
 | Check | Result |
 |---|---|
@@ -137,12 +122,9 @@ benchmark claim:
 | Live run: Iris Random Forest paper | Overall **Replicated** — 3/3 claims, mean deviation **1.9 points** |
 | Live run: NSL-KDD Random Forest intrusion-detection paper | Overall **Mixed** — **2/3 claims replicated** (accuracy 0.9985→0.9983, weighted precision 0.9982→0.9982), macro-F1 reproduced *higher* than claimed (0.6689→0.7849); mean deviation **3.9 points** |
 
-Three live papers is a smoke test of the whole pipeline, not evidence
-about papers in general. The Breast Cancer and NSL-KDD results are the
-interesting ones: the engine did not rubber-stamp plausible-looking
-tables, and the deviation direction (reproduced > claimed) is reported
-as-is rather than rounded into a pass. Three papers, three different
-overall verdicts — Replicated, Not Replicated, Mixed.
+These three papers are an end-to-end smoke test of the pipeline, not a
+general benchmark. Deviations are reported as measured, including cases
+where the reproduced value was higher than the claimed value.
 
 ## Quickstart
 
@@ -363,14 +345,6 @@ pip install -r requirements-dev.txt
 python -m pytest tests -q
 cd .. && python benchmark/run_benchmark.py   # offline KPI harness
 ```
-
-## Author
-
-**Zohaib Akmal** — individual project, built for my portfolio/resume.
-I designed and implemented the full system end to end: ingestion and
-claim extraction, artifact hunting, Docker environment reconstruction,
-multi-seed execution and statistical verdict logic, the React frontend,
-reporting, and the benchmark harness.
 
 ## License
 
